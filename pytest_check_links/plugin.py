@@ -235,6 +235,26 @@ class BrokenLinkError(Exception):
         return f"<{self.__class__.__name__} url={self.url}, error={self.error}>"
 
 
+def _restore_bare_url_parentheses(element: Element, url: str) -> str:
+    """Restore closing parentheses dropped from a bare Markdown URL.
+
+    nbconvert's Markdown renderer ends a bare autolink before a closing
+    parenthesis even when that parenthesis closes one opened inside the URL,
+    for example https://en.wikipedia.org/wiki/Cohesion_(computer_science).
+    Only autolinks are adjusted: their link text is the URL itself.
+    """
+    if "".join(element.itertext()) != url:
+        return url
+    tail = element.tail or ""
+    index = 0
+    while index < len(tail) and tail[index] == ")":
+        if url.count("(") <= url.count(")"):
+            break
+        url += ")"
+        index += 1
+    return url
+
+
 def links_in_html(base_name: str, parent: CheckLinks, html: str) -> Generator[LinkItem, None, None]:
     """Yield LinkItems from a markdown cell
 
@@ -258,6 +278,8 @@ def links_in_html(base_name: str, parent: CheckLinks, html: str) -> Generator[Li
             continue
 
         url = element.get(attr)
+        if tag == "a" and url:
+            url = _restore_bare_url_parentheses(element, url)
         name = f"{base_name} <{tag} {attr}={url}>"
 
         if url:
