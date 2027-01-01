@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 import requests_cache
+from flaky import flaky
 from requests import Session
 
 from pytest_check_links.plugin import LinkItem
-from flaky import flaky
 
 
 def assert_sqlite(pytester, name=None, tmpdir=None, exists=True):
