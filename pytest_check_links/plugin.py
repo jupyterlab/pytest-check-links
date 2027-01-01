@@ -380,9 +380,12 @@ class LinkItem(pytest.Item):
         return response
 
     def uncache_url(self, url: str) -> bool:
-        """Uncache a url."""
-        from requests_cache import BaseCache  # type:ignore[attr-defined]
+        """Uncache a url.
 
+        ``requests_cache`` is an optional extra, so a session without a
+        cache must not need it installed: retrying after a ``Retry-After``
+        header should work (and simply uncache nothing) without it.
+        """
         uncached = False
         session = self.parent.requests_session
         if session is None:
@@ -393,7 +396,7 @@ class LinkItem(pytest.Item):
             if session.cache is None:
                 msg = "No session cache found"
                 raise ValueError(msg)
-            cache: BaseCache = session.cache
+            cache = session.cache
             key = cache.create_key(request)
             if cache.contains(key):
                 session.cache.delete(key)
