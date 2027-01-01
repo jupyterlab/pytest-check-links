@@ -3,9 +3,13 @@ import shutil
 import sys
 import time
 from glob import glob
+from types import SimpleNamespace
 
 import pytest
 import requests_cache
+from requests import Session
+
+from pytest_check_links.plugin import LinkItem
 from flaky import flaky
 
 
@@ -133,3 +137,14 @@ def test_cache_backend_opts(pytester, base_args):
     result = pytester.runpytest_subprocess(*args)
     result.assert_outcomes(passed=6, failed=0)
     assert_sqlite(pytester, name="foo.sqlite")
+
+
+def test_uncache_url_without_cache_extra(monkeypatch):
+    """Retry-After handling must not require the optional cache extra."""
+    # Simulate `requests_cache` not being installed.
+    monkeypatch.setitem(sys.modules, "requests_cache", None)
+
+    item = LinkItem.__new__(LinkItem)
+    item.parent = SimpleNamespace(requests_session=Session())
+
+    assert item.uncache_url("https://example.com/") is False
